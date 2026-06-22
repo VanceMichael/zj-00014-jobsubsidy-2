@@ -21,6 +21,7 @@ public class DataInitializer implements CommandLineRunner {
     private final EmployerRepository employerRepository;
     private final JobCategoryRepository jobCategoryRepository;
     private final SubsidyPolicyRepository policyRepository;
+    private final ApplicationRepository applicationRepository;
     private final ApplicationService applicationService;
 
     @Override
@@ -31,109 +32,131 @@ public class DataInitializer implements CommandLineRunner {
         List<Employer> employers = initEmployers();
         List<SubsidyPolicy> policies = initPolicies();
 
-        initApplications(employers, policies);
+        if (applicationRepository.count() == 0) {
+            initApplications(employers, policies);
+        } else {
+            log.info("申报数据已存在，跳过种子申报初始化");
+        }
 
         log.info("========== 种子数据初始化完成 ==========");
     }
 
     private List<JobCategory> initJobCategories() {
-        JobCategory c1 = jobCategoryRepository.save(JobCategory.builder().name("远洋渔业").description("远洋捕捞作业岗位").build());
-        JobCategory c2 = jobCategoryRepository.save(JobCategory.builder().name("港口物流").description("港口装卸运输岗位").build());
-        JobCategory c3 = jobCategoryRepository.save(JobCategory.builder().name("海洋工程").description("海上平台施工岗位").build());
+        JobCategory c1 = jobCategoryRepository.findByName("远洋渔业")
+                .orElseGet(() -> jobCategoryRepository.save(JobCategory.builder().name("远洋渔业").description("远洋捕捞作业岗位").build()));
+        JobCategory c2 = jobCategoryRepository.findByName("港口物流")
+                .orElseGet(() -> jobCategoryRepository.save(JobCategory.builder().name("港口物流").description("港口装卸运输岗位").build()));
+        JobCategory c3 = jobCategoryRepository.findByName("海洋工程")
+                .orElseGet(() -> jobCategoryRepository.save(JobCategory.builder().name("海洋工程").description("海上平台施工岗位").build()));
         log.info("初始化岗位类别: 远洋渔业, 港口物流, 海洋工程");
         return List.of(c1, c2, c3);
     }
 
     private List<Employer> initEmployers() {
-        Employer e1 = employerRepository.save(Employer.builder()
-                .name("东海远洋渔业集团").socialCreditCode("91310000MA1FL8X62A")
-                .scale(EmployerScale.LARGE).contactPerson("王海东").contactPhone("13800138001")
-                .employeeCount(520).insuredCount(480).build());
+        Employer e1 = employerRepository.findBySocialCreditCode("91310000MA1FL8X62A")
+                .orElseGet(() -> employerRepository.save(Employer.builder()
+                        .name("东海远洋渔业集团").socialCreditCode("91310000MA1FL8X62A")
+                        .scale(EmployerScale.LARGE).contactPerson("王海东").contactPhone("13800138001")
+                        .employeeCount(520).insuredCount(480).build()));
 
-        Employer e2 = employerRepository.save(Employer.builder()
-                .name("深水港物流有限公司").socialCreditCode("91440300MA5FK2J93B")
-                .scale(EmployerScale.MEDIUM).contactPerson("李明华").contactPhone("13900139002")
-                .employeeCount(180).insuredCount(155).build());
+        Employer e2 = employerRepository.findBySocialCreditCode("91440300MA5FK2J93B")
+                .orElseGet(() -> employerRepository.save(Employer.builder()
+                        .name("深水港物流有限公司").socialCreditCode("91440300MA5FK2J93B")
+                        .scale(EmployerScale.MEDIUM).contactPerson("李明华").contactPhone("13900139002")
+                        .employeeCount(180).insuredCount(155).build()));
 
-        Employer e3 = employerRepository.save(Employer.builder()
-                .name("蓝海船舶修造公司").socialCreditCode("91320500MA1WJ6P47C")
-                .scale(EmployerScale.SMALL).contactPerson("赵建设").contactPhone("13700137003")
-                .employeeCount(65).insuredCount(48).build());
+        Employer e3 = employerRepository.findBySocialCreditCode("91320500MA1WJ6P47C")
+                .orElseGet(() -> employerRepository.save(Employer.builder()
+                        .name("蓝海船舶修造公司").socialCreditCode("91320500MA1WJ6P47C")
+                        .scale(EmployerScale.SMALL).contactPerson("赵建设").contactPhone("13700137003")
+                        .employeeCount(65).insuredCount(48).build()));
 
-        Employer e4 = employerRepository.save(Employer.builder()
-                .name("海帆渔业合作社").socialCreditCode("91350100MA31T9Q25D")
-                .scale(EmployerScale.MICRO).contactPerson("陈小帆").contactPhone("13600136004")
-                .employeeCount(18).insuredCount(10).build());
+        Employer e4 = employerRepository.findBySocialCreditCode("91350100MA31T9Q25D")
+                .orElseGet(() -> employerRepository.save(Employer.builder()
+                        .name("海帆渔业合作社").socialCreditCode("91350100MA31T9Q25D")
+                        .scale(EmployerScale.MICRO).contactPerson("陈小帆").contactPhone("13600136004")
+                        .employeeCount(18).insuredCount(10).build()));
 
         log.info("初始化用人单位: 东海远洋渔业集团(大型), 深水港物流有限公司(中型), 蓝海船舶修造公司(小型), 海帆渔业合作社(微型)");
         return List.of(e1, e2, e3, e4);
     }
 
     private List<SubsidyPolicy> initPolicies() {
-        SubsidyPolicy absorbPolicy = SubsidyPolicy.builder()
-                .name("吸纳重点人群就业补贴").type(PolicyType.ABSORB)
-                .description("海洋经济领域用人单位吸纳脱贫人口、登记失业人员等重点人群就业的补贴")
-                .period("2025-H1").active(true)
-                .build();
+        SubsidyPolicy absorbPolicy = policyRepository.findByNameAndPeriod("吸纳重点人群就业补贴", "2025-H1")
+                .orElseGet(() -> {
+                    SubsidyPolicy p = SubsidyPolicy.builder()
+                            .name("吸纳重点人群就业补贴").type(PolicyType.ABSORB)
+                            .description("海洋经济领域用人单位吸纳脱贫人口、登记失业人员等重点人群就业的补贴")
+                            .period("2025-H1").active(true).mutualExclusionGroup("EMPLOYMENT_SUBSIDY")
+                            .build();
 
-        PolicyCondition absorbC1 = PolicyCondition.builder()
-                .policy(absorbPolicy).conditionType(ConditionType.INSURED_COUNT)
-                .conditionName("参保人数门槛").thresholdValue(new BigDecimal("30")).thresholdUnit("人").build();
-        PolicyCondition absorbC2 = PolicyCondition.builder()
-                .policy(absorbPolicy).conditionType(ConditionType.EMPLOYMENT_DURATION)
-                .conditionName("平均在岗时长门槛").thresholdValue(new BigDecimal("6")).thresholdUnit("月").build();
-        PolicyCondition absorbC3 = PolicyCondition.builder()
-                .policy(absorbPolicy).conditionType(ConditionType.NEW_POSITIONS)
-                .conditionName("新增岗位数门槛").thresholdValue(new BigDecimal("5")).thresholdUnit("个").build();
+                    PolicyCondition c1 = PolicyCondition.builder()
+                            .policy(p).conditionType(ConditionType.INSURED_COUNT)
+                            .conditionName("参保人数门槛").thresholdValue(new BigDecimal("30")).thresholdUnit("人").build();
+                    PolicyCondition c2 = PolicyCondition.builder()
+                            .policy(p).conditionType(ConditionType.EMPLOYMENT_DURATION)
+                            .conditionName("平均在岗时长门槛").thresholdValue(new BigDecimal("6")).thresholdUnit("月").build();
+                    PolicyCondition c3 = PolicyCondition.builder()
+                            .policy(p).conditionType(ConditionType.NEW_POSITIONS)
+                            .conditionName("新增岗位数门槛").thresholdValue(new BigDecimal("5")).thresholdUnit("个").build();
 
-        SubsidyStandard absorbS = SubsidyStandard.builder()
-                .policy(absorbPolicy).amountPerPerson(new BigDecimal("2000"))
-                .calculationBasis("新增吸纳人数×每人标准").maxValue(new BigDecimal("500000")).build();
+                    SubsidyStandard s = SubsidyStandard.builder()
+                            .policy(p).amountPerPerson(new BigDecimal("2000"))
+                            .calculationBasis("新增吸纳人数×每人标准").maxValue(new BigDecimal("500000")).build();
 
-        absorbPolicy.setConditions(List.of(absorbC1, absorbC2, absorbC3));
-        absorbPolicy.setStandards(List.of(absorbS));
+                    p.setConditions(List.of(c1, c2, c3));
+                    p.setStandards(List.of(s));
+                    return policyRepository.save(p);
+                });
 
-        SubsidyPolicy stabilityPolicy = SubsidyPolicy.builder()
-                .name("稳岗返还").type(PolicyType.STABILITY)
-                .description("海洋经济领域用人单位稳定就业岗位、不裁员或少裁员的返还补贴")
-                .period("2025-H1").active(true)
-                .build();
+        SubsidyPolicy stabilityPolicy = policyRepository.findByNameAndPeriod("稳岗返还", "2025-H1")
+                .orElseGet(() -> {
+                    SubsidyPolicy p = SubsidyPolicy.builder()
+                            .name("稳岗返还").type(PolicyType.STABILITY)
+                            .description("海洋经济领域用人单位稳定就业岗位、不裁员或少裁员的返还补贴")
+                            .period("2025-H1").active(true).mutualExclusionGroup("EMPLOYMENT_SUBSIDY")
+                            .build();
 
-        PolicyCondition stabilityC1 = PolicyCondition.builder()
-                .policy(stabilityPolicy).conditionType(ConditionType.INSURED_COUNT)
-                .conditionName("参保人数门槛").thresholdValue(new BigDecimal("20")).thresholdUnit("人").build();
-        PolicyCondition stabilityC2 = PolicyCondition.builder()
-                .policy(stabilityPolicy).conditionType(ConditionType.EMPLOYMENT_DURATION)
-                .conditionName("平均在岗时长门槛").thresholdValue(new BigDecimal("12")).thresholdUnit("月").build();
+                    PolicyCondition c1 = PolicyCondition.builder()
+                            .policy(p).conditionType(ConditionType.INSURED_COUNT)
+                            .conditionName("参保人数门槛").thresholdValue(new BigDecimal("20")).thresholdUnit("人").build();
+                    PolicyCondition c2 = PolicyCondition.builder()
+                            .policy(p).conditionType(ConditionType.EMPLOYMENT_DURATION)
+                            .conditionName("平均在岗时长门槛").thresholdValue(new BigDecimal("12")).thresholdUnit("月").build();
 
-        SubsidyStandard stabilityS = SubsidyStandard.builder()
-                .policy(stabilityPolicy).amountPerPerson(new BigDecimal("800"))
-                .calculationBasis("在岗人数×每人标准").maxValue(new BigDecimal("300000")).build();
+                    SubsidyStandard s = SubsidyStandard.builder()
+                            .policy(p).amountPerPerson(new BigDecimal("800"))
+                            .calculationBasis("在岗人数×每人标准").maxValue(new BigDecimal("300000")).build();
 
-        stabilityPolicy.setConditions(List.of(stabilityC1, stabilityC2));
-        stabilityPolicy.setStandards(List.of(stabilityS));
+                    p.setConditions(List.of(c1, c2));
+                    p.setStandards(List.of(s));
+                    return policyRepository.save(p);
+                });
 
-        SubsidyPolicy trainingPolicy = SubsidyPolicy.builder()
-                .name("培训补贴").type(PolicyType.TRAINING)
-                .description("海洋经济领域用人单位组织员工开展职业技能培训的补贴")
-                .period("2025-H1").active(true)
-                .build();
+        SubsidyPolicy trainingPolicy = policyRepository.findByNameAndPeriod("培训补贴", "2025-H1")
+                .orElseGet(() -> {
+                    SubsidyPolicy p = SubsidyPolicy.builder()
+                            .name("培训补贴").type(PolicyType.TRAINING)
+                            .description("海洋经济领域用人单位组织员工开展职业技能培训的补贴")
+                            .period("2025-H1").active(true)
+                            .build();
 
-        PolicyCondition trainingC1 = PolicyCondition.builder()
-                .policy(trainingPolicy).conditionType(ConditionType.INSURED_COUNT)
-                .conditionName("参保人数门槛").thresholdValue(new BigDecimal("10")).thresholdUnit("人").build();
-        PolicyCondition trainingC2 = PolicyCondition.builder()
-                .policy(trainingPolicy).conditionType(ConditionType.TRAINING_PARTICIPANTS)
-                .conditionName("参训人数门槛").thresholdValue(new BigDecimal("3")).thresholdUnit("人").build();
+                    PolicyCondition c1 = PolicyCondition.builder()
+                            .policy(p).conditionType(ConditionType.INSURED_COUNT)
+                            .conditionName("参保人数门槛").thresholdValue(new BigDecimal("10")).thresholdUnit("人").build();
+                    PolicyCondition c2 = PolicyCondition.builder()
+                            .policy(p).conditionType(ConditionType.TRAINING_PARTICIPANTS)
+                            .conditionName("参训人数门槛").thresholdValue(new BigDecimal("3")).thresholdUnit("人").build();
 
-        SubsidyStandard trainingS = SubsidyStandard.builder()
-                .policy(trainingPolicy).amountPerPerson(new BigDecimal("1500"))
-                .calculationBasis("参训人数×每人标准").maxValue(new BigDecimal("200000")).build();
+                    SubsidyStandard s = SubsidyStandard.builder()
+                            .policy(p).amountPerPerson(new BigDecimal("1500"))
+                            .calculationBasis("参训人数×每人标准").maxValue(new BigDecimal("200000")).build();
 
-        trainingPolicy.setConditions(List.of(trainingC1, trainingC2));
-        trainingPolicy.setStandards(List.of(trainingS));
+                    p.setConditions(List.of(c1, c2));
+                    p.setStandards(List.of(s));
+                    return policyRepository.save(p);
+                });
 
-        policyRepository.saveAll(List.of(absorbPolicy, stabilityPolicy, trainingPolicy));
         log.info("初始化3项补贴政策: 吸纳重点人群就业补贴, 稳岗返还, 培训补贴");
         return List.of(absorbPolicy, stabilityPolicy, trainingPolicy);
     }
@@ -255,6 +278,25 @@ public class DataInitializer implements CommandLineRunner {
         applicationService.approve(result4.getId(), "审批人-王处长", "批准");
         ApplicationDetailDTO result4final = applicationService.disburse(result4.getId(), "财务-刘会计", "已发放");
         log.info("申报4发放完成: status={}, totalAmount={}", result4final.getStatus(), result4final.getTotalAmount());
+
+        log.info("----- 申报5: 跨单位互斥拦截测试(深水港物流用申报1中部分员工身份证申报稳岗返还) -----");
+        try {
+            ApplicationSubmitDTO app5 = new ApplicationSubmitDTO();
+            app5.setEmployerId(medium.getId());
+            app5.setPolicyId(stabilityPolicy.getId());
+            app5.setPeriod("2025-H1");
+            app5.setEmployees(List.of(
+                    emp("张志强", "310101199001011234", 2L, 15, 15, false),
+                    emp("刘大海", "310101199202022345", 2L, 13, 13, false),
+                    emp("新员工甲", "440301199801011111", 2L, 14, 14, false),
+                    emp("新员工乙", "440301199902022222", 2L, 12, 12, false),
+                    emp("新员工丙", "440301200003033333", 2L, 16, 16, false)
+            ));
+            applicationService.submit(app5);
+            log.warn("申报5未被拦截，互斥校验可能存在漏洞！");
+        } catch (RuntimeException e) {
+            log.info("申报5跨单位互斥拦截成功: {}", e.getMessage());
+        }
     }
 
     private EmployeeInfoDTO emp(String name, String idCard, Long categoryId, Integer insuredMonths, Integer onJobMonths, Boolean isNewHire) {

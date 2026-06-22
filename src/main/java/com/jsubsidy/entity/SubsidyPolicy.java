@@ -36,6 +36,9 @@ public class SubsidyPolicy {
     @Builder.Default
     private Boolean active = true;
 
+    @Column(name = "mutual_exclusion_group")
+    private String mutualExclusionGroup;
+
     @OneToMany(mappedBy = "policy", cascade = CascadeType.ALL, orphanRemoval = true)
     @Builder.Default
     private List<PolicyCondition> conditions = new ArrayList<>();

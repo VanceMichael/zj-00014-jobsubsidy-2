@@ -1,6 +1,7 @@
 package com.jsubsidy.controller;
 
 import com.jsubsidy.dto.ApiResult;
+import com.jsubsidy.dto.DuplicateClaimWarningDTO;
 import com.jsubsidy.dto.StatisticsDTO;
 import com.jsubsidy.service.StatisticsService;
 import lombok.RequiredArgsConstructor;
@@ -24,5 +25,15 @@ public class StatisticsController {
     @GetMapping("/by-employer-scale")
     public ApiResult<List<StatisticsDTO>> byEmployerScale() {
         return ApiResult.success(statisticsService.statsByEmployerScale());
+    }
+
+    @GetMapping("/by-period")
+    public ApiResult<List<StatisticsDTO>> byPeriod() {
+        return ApiResult.success(statisticsService.statsByPeriod());
+    }
+
+    @GetMapping("/duplicate-claim-warnings")
+    public ApiResult<List<DuplicateClaimWarningDTO>> duplicateClaimWarnings() {
+        return ApiResult.success(statisticsService.duplicateClaimWarnings());
     }
 }

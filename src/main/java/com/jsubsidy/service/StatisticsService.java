@@ -1,7 +1,9 @@
 package com.jsubsidy.service;
 
+import com.jsubsidy.dto.DuplicateClaimWarningDTO;
 import com.jsubsidy.dto.StatisticsDTO;
 import com.jsubsidy.entity.*;
+import com.jsubsidy.repository.ApplicationEmployeeRepository;
 import com.jsubsidy.repository.ApplicationRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -17,6 +19,7 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class StatisticsService {
     private final ApplicationRepository applicationRepository;
+    private final ApplicationEmployeeRepository employeeRepository;
 
     public List<StatisticsDTO> statsByPolicyType() {
         List<Application> all = applicationRepository.findAll();
@@ -40,6 +43,48 @@ public class StatisticsService {
             result.add(buildStats("单位规模", entry.getKey().name(), entry.getValue()));
         }
         return result;
+    }
+
+    public List<StatisticsDTO> statsByPeriod() {
+        List<Application> all = applicationRepository.findAll();
+        Map<String, List<Application>> grouped = all.stream()
+                .collect(Collectors.groupingBy(Application::getPeriod));
+
+        List<StatisticsDTO> result = new ArrayList<>();
+        for (Map.Entry<String, List<Application>> entry : grouped.entrySet()) {
+            result.add(buildStats("申报周期", entry.getKey(), entry.getValue()));
+        }
+        return result;
+    }
+
+    public List<DuplicateClaimWarningDTO> duplicateClaimWarnings() {
+        List<ApplicationEmployee> allEmployees = employeeRepository.findAll();
+
+        Map<String, List<ApplicationEmployee>> grouped = allEmployees.stream()
+                .filter(e -> e.getApplication().getStatus() != ApplicationStatus.REJECTED)
+                .collect(Collectors.groupingBy(ApplicationEmployee::getIdCard));
+
+        List<DuplicateClaimWarningDTO> warnings = new ArrayList<>();
+        for (Map.Entry<String, List<ApplicationEmployee>> entry : grouped.entrySet()) {
+            if (entry.getValue().size() > 1) {
+                List<DuplicateClaimWarningDTO.ClaimRecord> claims = entry.getValue().stream()
+                        .map(e -> DuplicateClaimWarningDTO.ClaimRecord.builder()
+                                .applicationId(e.getApplication().getId())
+                                .employerName(e.getApplication().getEmployer().getName())
+                                .policyName(e.getApplication().getPolicy().getName())
+                                .period(e.getApplication().getPeriod())
+                                .status(e.getApplication().getStatus().name())
+                                .build())
+                        .toList();
+                warnings.add(DuplicateClaimWarningDTO.builder()
+                        .idCard(entry.getKey())
+                        .employeeName(entry.getValue().get(0).getEmployeeName())
+                        .claimCount(entry.getValue().size())
+                        .claims(claims)
+                        .build());
+            }
+        }
+        return warnings;
     }
 
     private StatisticsDTO buildStats(String dimension, String value, List<Application> apps) {
